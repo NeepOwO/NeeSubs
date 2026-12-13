@@ -7,6 +7,7 @@
 !/cmake
 !/data
 !/src
+!/driver
 !.clang-format
 !.gersemirc
 !.gitignore
@@ -19,8 +20,28 @@
 # Exclude lock files
 *.lock.json
 
+# Test-signing private material — never commit
+*.pfx
+*.pvk
+*.pfx.password.txt
+driver/certs/*.cer
+
 # Exclude macOS legacy resource forks
 .DS_Store
 
 # Exclude CMake build number cache
 /cmake/.CMakeBuildNumber
+
+# Private settings
+.env
+.env.*
+!.env*example
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pem
+local.properties
+*.log
+__pycache__/

@@ -33,13 +33,13 @@
     },
     "platformConfig": {
         "macos": {
-            "bundleId": "com.example.plugintemplate-for-obs"
+            "bundleId": "com.obsvirtualmic.obs-virtual-mic"
         }
     },
-    "name": "plugintemplate-for-obs",
-    "displayName": "Plugin Template for OBS",
-    "version": "1.0.0",
-    "author": "Your Name Here",
-    "website": "https://example.com",
-    "email": "me@example.com"
+    "name": "obs-virtual-mic",
+    "displayName": "OBS Virtual Microphone",
+    "version": "0.1.0",
+    "author": "OBS Virtual Mic contributors",
+    "website": "https://obsproject.com",
+    "email": "obs-virtual-mic@local"
 }

@@ -1,59 +1,87 @@
-# OBS Plugin Template
+# Obs-v-audiodevice
 
-## Introduction
+[Русский](#ru) · [English](#en)
 
-The plugin template is meant to be used as a starting point for OBS Studio plugin development. It includes:
+<a id="ru"></a>
+## Русский
 
-* Boilerplate plugin source code
-* A CMake project file
-* GitHub Actions workflows and repository actions
+Плагин для Windows передаёт звук из источника, сцены или программного микса OBS в виртуальный микрофон.
 
-## Supported Build Environments
+<a id="en"></a>
+## English
 
-| Platform  | Tool   |
-|-----------|--------|
-| Windows   | Visual Studio 17 2022 |
-| macOS     | XCode 16.0 |
-| Windows, macOS  | CMake 3.30.5 |
-| Ubuntu 24.04 | CMake 3.28.3 |
-| Ubuntu 24.04 | `ninja-build` |
-| Ubuntu 24.04 | `pkg-config`
-| Ubuntu 24.04 | `build-essential` |
+Route audio from an OBS source, scene or program mix to a virtual microphone on Windows.
 
-## Quick Start
+[OBS plugin](src) · [Driver](driver) · [CMake](CMakeLists.txt)
 
-An absolute bare-bones [Quick Start Guide](https://github.com/obsproject/obs-plugintemplate/wiki/Quick-Start-Guide) is available in the wiki.
+Исходный проект / Upstream · [obsproject/obs-plugintemplate](https://github.com/obsproject/obs-plugintemplate) · [3e7d7ac3](https://github.com/obsproject/obs-plugintemplate/commit/3e7d7ac3b5342cd7d9b88890b9c70b472d1520fc)
 
-## Documentation
+---
 
-All documentation can be found in the [Plugin Template Wiki](https://github.com/obsproject/obs-plugintemplate/wiki).
+<!-- source-docs -->
+# OBS Virtual Mic
 
-Suggested reading to get up and running:
+Windows OBS Studio plugin that sends audio from any source, scene, or the Program mix to a system microphone.
 
-* [Getting started](https://github.com/obsproject/obs-plugintemplate/wiki/Getting-Started)
-* [Build system requirements](https://github.com/obsproject/obs-plugintemplate/wiki/Build-System-Requirements)
-* [Build system options](https://github.com/obsproject/obs-plugintemplate/wiki/CMake-Build-System-Options)
+```
+OBS source / scene / Program  →  plugin  →  OBS Virtual Cable Input  →  kernel ring  →  OBS Virtual Mic  →  Discord / Zoom / Chrome
+```
 
-## GitHub Actions & CI
+The plugin is a dock in OBS. The virtual microphone is a WaveRT driver derived from Microsoft's Simple Audio Sample. Other apps see **OBS Virtual Mic** as a normal recording device.
 
-Default GitHub Actions workflows are available for the following repository actions:
+## Requirements
 
-* `push`: Run for commits or tags pushed to `master` or `main` branches.
-* `pr-pull`: Run when a Pull Request has been pushed or synchronized.
-* `dispatch`: Run when triggered by the workflow dispatch in GitHub's user interface.
-* `build-project`: Builds the actual project and is triggered by other workflows.
-* `check-format`: Checks CMake and plugin source code formatting and is triggered by other workflows.
+- Windows 10/11 x64
+- OBS Studio 30 or newer
+- Visual Studio 2022, CMake 3.28+, Qt 6 (plugin)
+- Windows Driver Kit (driver)
 
-The workflows make use of GitHub repository actions (contained in `.github/actions`) and build scripts (contained in `.github/scripts`) which are not needed for local development, but might need to be adjusted if additional/different steps are required to build the plugin.
+## Build the plugin
 
-### Retrieving build artifacts
+```powershell
+cmake --preset windows-x64
+cmake --build --preset windows-x64 --config RelWithDebInfo
+```
 
-Successful builds on GitHub Actions will produce build artifacts that can be downloaded for testing. These artifacts are commonly simple archives and will not contain package installers or installation programs.
+Copy the built `obs-virtual-mic.dll` and the `data` folder into:
 
-### Building a Release
+`%APPDATA%\obs-studio\plugins\obs-virtual-mic\bin\64bit\`  
+`%APPDATA%\obs-studio\plugins\obs-virtual-mic\data\`
 
-To create a release, an appropriately named tag needs to be pushed to the `main`/`master` branch using semantic versioning (e.g., `12.3.4`, `23.4.5-beta2`). A draft release will be created on the associated repository with generated installer packages or installation programs attached as release artifacts.
+The CMake rundir output under `build_x64/rundir/RelWithDebInfo` already uses this layout. You can also point OBS at that rundir with `--plugin-path`.
 
-## Signing and Notarizing on macOS
+## Build and install the driver
 
-Basic concepts of codesigning and notarization on macOS are explained in the correspodning [Wiki article](https://github.com/obsproject/obs-plugintemplate/wiki/Codesigning-On-macOS) which has a specific section for the [GitHub Actions setup](https://github.com/obsproject/obs-plugintemplate/wiki/Codesigning-On-macOS#setting-up-code-signing-for-github-actions).
+See [driver/README.md](driver/README.md). Short version:
+
+1. Build `driver/SimpleAudioSample.sln` (x64, Release) with the WDK.
+2. From an elevated PowerShell in `driver/`: `.\create-test-cert.ps1` then `.\install.ps1` (creates a test certificate, signs the package, enables Test Mode).
+3. Reboot if Test Mode was just enabled, then run `install.ps1` again if the device is missing.
+
+The test certificate is the correct local signing setup. Windows still will not load the driver on a normal Secure Boot PC without Test Mode. Skipping Test Mode requires a paid EV certificate and Microsoft attestation signing (see [driver/README.md](driver/README.md)).
+
+If you do not want to install the driver yet, the plugin can write to any WASAPI playback device (VB-CABLE, VoiceMeeter, etc.). Select that device in the dock, then choose the matching recording endpoint in Discord/Zoom.
+
+## Use
+
+1. Start OBS and open **Docks → Virtual Microphone**.
+2. Choose a source (any source with audio), a scene, or **Program (OBS mix)**.
+3. Leave the device on **Automatic (OBS Virtual Cable Input)** if the driver is installed, or pick another playback device.
+4. Press **Start Virtual Mic**.
+5. In Discord, Zoom, Chrome, or Windows Sound settings, set the microphone to **OBS Virtual Mic**.
+
+If Windows made **OBS Virtual Cable Input** the default speakers after driver install, switch default playback back to your real device.
+
+Audio flows only while OBS is running and the dock is started.
+
+## Limitations (v1)
+
+- Windows only
+- One virtual microphone
+- Sources without audio are not listed
+- Unsigned / test-signed driver requires Test Mode (EV + Microsoft attestation needed otherwise)
+
+## License
+
+- Plugin: GPL-2.0-or-later (OBS plugin template)
+- Driver: MS-PL (Microsoft Windows driver samples), with loopback changes for this project
