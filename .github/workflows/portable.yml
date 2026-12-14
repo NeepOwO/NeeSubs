@@ -11,23 +11,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-24.04
+          - os: ubuntu-26.04
             platform: linux-x86_64
-          - os: macos-15
+          - os: macos-26
             platform: macos-universal
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
           fetch-depth: 0
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
         run: |
-          sudo add-apt-repository --yes ppa:obsproject/obs-studio
-          sudo apt-get install -y --no-install-recommends obs-studio qt6-base-dev qt6-base-private-dev libsimde-dev libgles2-mesa-dev ninja-build libpulse-dev
-          if ! dpkg -L obs-studio | grep 'obs-module.h'; then sudo apt-get install -y libobs-dev; fi
+          curl -fL --retry 3 https://github.com/obsproject/obs-studio/releases/download/33.0.1/OBS-Studio-33.0.1-Ubuntu-26.04-x86_64.deb -o obs.deb
+          echo 'a9f062057576074439e6467f2716e3bbed6a0edab6ebf2c2f9595a3d2f1dc57f  obs.deb' | sha256sum -c
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ./obs.deb qt6-base-dev libsimde-dev libgles-dev ninja-build libpulse-dev
       - name: Build Linux
         if: runner.os == 'Linux'
         run: |
@@ -36,6 +37,7 @@ jobs:
       - name: Build macOS
         if: runner.os == 'macOS'
         run: |
+          sudo xcode-select --switch /Applications/Xcode_26.5.app/Contents/Developer
           cmake --preset macos
           cmake --build --preset macos --config Release --parallel 3 -- CODE_SIGNING_ALLOWED=NO
       - name: Test mixer and package
@@ -43,7 +45,7 @@ jobs:
           c++ -std=c++17 -pthread tests/mixer.cpp -o "$RUNNER_TEMP/mixer"
           "$RUNNER_TEMP/mixer"
           bash install/package.sh ${{ matrix.platform }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: NeeSubs-${{ matrix.platform }}
           path: dist/NeeSubs-*.tar.gz
