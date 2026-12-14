@@ -28,7 +28,18 @@ cmake --build --preset windows-x64 --config Release
 
 For browser tests, install Chrome and Python Playwright, then run `python tests/captions.py` and `python tests/pagination.py`. They simulate speech and translation.
 
-Linux and macOS require local builds. See the [Linux installer](install/linux.sh), [macOS installer](install/macos.sh) and [detailed build guide in Russian](README.ru.md). These platforms still need native testing. The [original driver guide](README.original.md) covers the earlier Windows prototype.
+## Linux and macOS packages
+
+Close OBS, extract the archive and run the command from the extracted directory. Each package includes an INSTALL.txt file.
+
+| Download | Install | Requirements |
+| --- | --- | --- |
+| [Ubuntu 26.04 x86_64](https://github.com/NeepOwO/NeeSubs/releases/download/v0.4.3/NeeSubs-0.4.3-linux-x86_64.tar.gz) | `bash install/linux.sh` | Native OBS 33, PipeWire, pipewire-pulse and pactl. The script restarts user audio services. |
+| [macOS Universal](https://github.com/NeepOwO/NeeSubs/releases/download/v0.4.3/NeeSubs-0.4.3-macos-universal.tar.gz) | `bash install/macos.sh` | Intel or Apple Silicon. The HAL driver needs administrator access and a restart. |
+
+The macOS binaries are ad-hoc signed without Apple Developer ID or notarization. macOS may block them. Both packages pass automated build and mixer checks. Live audio routing still needs testing on physical machines.
+
+Use [NeeSubs Linux and macOS](https://github.com/NeepOwO/NeeSubs/actions/workflows/portable.yml) to rebuild the archives. See the [detailed build guide in Russian](README.ru.md). The [original driver guide](README.original.md) covers the earlier Windows prototype.
 
 ## Projects used
 

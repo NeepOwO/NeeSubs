@@ -13,7 +13,14 @@ NeeSubs は OBS Studio で選択した音声ソースをミックスし、仮想
 3. Chrome の字幕画面でマイクの使用を許可し、認識言語と翻訳先を設定します。クラウド認識では音声が Google に送信される場合があります。
 4. **Add captions to scene** でシーンに字幕を追加します。長い字幕は行の幅に合わせて分割され、既定では 1.5 秒後に続きが表示されます。
 
-Linux と macOS はローカルビルドが必要です。実機での動作は未確認です。[ビルド手順（ロシア語）](README.ru.md)
+## Linux と macOS
+
+OBS を終了してアーカイブを展開し、展開先でコマンドを実行します。
+
+- [Ubuntu 26.04 x86_64](https://github.com/NeepOwO/NeeSubs/releases/download/v0.4.3/NeeSubs-0.4.3-linux-x86_64.tar.gz) では `bash install/linux.sh` を実行します。PipeWire、pipewire-pulse、pactl が必要です。音声サービスが再起動します。
+- [macOS Universal](https://github.com/NeepOwO/NeeSubs/releases/download/v0.4.3/NeeSubs-0.4.3-macos-universal.tar.gz) では `bash install/macos.sh` を実行し、Mac を再起動します。Intel と Apple Silicon に対応しています。ドライバーの導入には管理者権限が必要です。アドホック署名のみで Apple の公証を受けていないため、読み込みがブロックされる場合があります。
+
+実機での音声転送は未確認です。[ビルド手順（ロシア語）](README.ru.md)
 
 ## 使用プロジェクト
 
