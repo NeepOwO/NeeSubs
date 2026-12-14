@@ -1,20 +1,18 @@
 #Requires -RunAsAdministrator
-<#
-.SYNOPSIS
-    Signs the built OBS Virtual Mic driver package with the test certificate.
-#>
-Set-StrictMode -Version Latest
-$ErrorActionPreference = "Stop"
-
-$Root = $PSScriptRoot
-. (Join-Path $Root "signing\TestCert.ps1")
-
-$packageDir = Find-DriverPackageDir -Root $Root
-if (-not $packageDir) {
-    throw "SimpleAudioSample.inf not found. Build driver/SimpleAudioSample.sln (x64) with the WDK first."
+param([string]$PackageDir = "$PSScriptRoot\..\build_driver")
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\signing\TestCert.ps1"
+$sign = Find-KitTool -Name signtool.exe
+$catalog = "$PSScriptRoot\..\.deps\wdk\c\bin\10.0.26100.0\x86\Inf2Cat.exe"
+if (!$sign -or !(Test-Path $catalog) -or !(Test-Path "$PackageDir\SimpleAudioSample.sys")) {
+    throw 'Build with driver\build.cmd and install Windows SDK signing tools first.'
 }
-
-Write-Host "Package: $packageDir"
-$cert = Install-TestCertificate -ExportDirectory (Join-Path $Root "certs")
-Sign-DriverPackage -PackageDir $packageDir -Certificate $cert
-Write-Host "Driver package signed."
+$cert = Install-TestCertificate
+foreach ($ext in 'sys','cat') {
+    if ($ext -eq 'cat') {
+        & $catalog "/driver:$PackageDir" /os:10_GE_X64 /uselocaltime
+        if ($LASTEXITCODE) { throw 'Inf2Cat failed' }
+    }
+    & $sign sign /fd SHA256 /sm /s My /sha1 $cert.Thumbprint "$PackageDir\SimpleAudioSample.$ext"
+    if ($LASTEXITCODE) { throw "Signing $ext failed" }
+}

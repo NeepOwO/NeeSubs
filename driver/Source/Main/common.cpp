@@ -2165,16 +2165,13 @@ CAdapterCommon::WriteLoopback
 
     if (remaining >= m_LoopbackSize)
     {
-        src += remaining - (m_LoopbackSize - 1);
-        remaining = m_LoopbackSize - 1;
+        src += remaining - m_LoopbackSize;
+        remaining = m_LoopbackSize;
         m_LoopbackWrite = 0;
         m_LoopbackCount = 0;
     }
 
-    while (m_LoopbackCount + remaining > m_LoopbackSize)
-    {
-        m_LoopbackCount--;
-    }
+    m_LoopbackCount = MIN(m_LoopbackCount, m_LoopbackSize - remaining);
 
     while (remaining > 0)
     {

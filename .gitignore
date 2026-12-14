@@ -16,6 +16,7 @@
 !CMakePresets.json
 !LICENSE
 !README.md
+!README.*.md
 
 # Exclude lock files
 *.lock.json
@@ -31,6 +32,9 @@ driver/certs/*.cer
 
 # Exclude CMake build number cache
 /cmake/.CMakeBuildNumber
+
+!/install
+!/tests
 
 # Private settings
 .env

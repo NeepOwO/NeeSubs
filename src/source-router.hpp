@@ -12,7 +12,8 @@ the Free Software Foundation; either version 2 of the License, or
 
 #include <obs.h>
 
-#include <functional>
+#include "mixer.hpp"
+#include <memory>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -22,35 +23,21 @@ public:
 	struct SourceItem {
 		std::string id;
 		std::string name;
-		bool is_program = false;
-		bool is_scene = false;
 	};
 
-	using AudioHandler = std::function<void(const struct audio_data *audio, bool muted)>;
-
-	SourceRouter();
 	~SourceRouter();
-
-	SourceRouter(const SourceRouter &) = delete;
-	SourceRouter &operator=(const SourceRouter &) = delete;
-
 	static std::vector<SourceItem> Enumerate();
-
-	void SetHandler(AudioHandler handler);
-	bool Start(const std::string &source_id);
+	bool Start(const std::vector<std::string> &ids, unsigned rate);
 	void Stop();
-	bool IsRunning() const;
-	std::string CurrentId() const;
+	void Mix(float *out, size_t frames);
 
 private:
-	static void OnSourceAudio(void *param, obs_source_t *source, const struct audio_data *audio_data, bool muted);
-	static void OnProgramAudio(void *param, size_t mix_idx, struct audio_data *data);
-
-	void Forward(const struct audio_data *audio, bool muted);
-
-	mutable std::mutex mutex;
-	AudioHandler handler;
-	obs_source_t *source = nullptr;
-	std::string current_id;
-	bool program_connected = false;
+	struct Input {
+		obs_source_t *source = nullptr;
+		StereoQueue queue;
+		explicit Input(unsigned rate) : queue(rate / 8) {}
+	};
+	std::vector<std::unique_ptr<Input>> inputs;
+	static void Capture(void *, obs_source_t *, const audio_data *, bool);
+	static void Program(void *, size_t, audio_data *);
 };

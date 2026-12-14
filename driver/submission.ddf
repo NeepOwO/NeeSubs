@@ -1,0 +1,12 @@
+.OPTION EXPLICIT
+.Set CabinetNameTemplate=OBS-Virtual-Mic.cab
+.Set DiskDirectoryTemplate=.
+.Set MaxDiskSize=0
+.Set Cabinet=on
+.Set Compress=on
+.Set CompressionType=MSZIP
+.Set DestinationDir=OBSVirtualMic
+SimpleAudioSample.inf
+SimpleAudioSample.sys
+SimpleAudioSample.pdb
+simpleaudiosample.cat

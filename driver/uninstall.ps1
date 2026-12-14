@@ -1,47 +1,17 @@
 #Requires -RunAsAdministrator
-<#
-.SYNOPSIS
-    Removes the OBS Virtual Microphone driver and its test-signing certificate.
-#>
-Set-StrictMode -Version Latest
-$ErrorActionPreference = "Continue"
-
-$Root = $PSScriptRoot
-$HardwareId = "ROOT\SimpleAudioSample"
-. (Join-Path $Root "signing\TestCert.ps1")
-
-Write-Host "Removing OBS Virtual Mic driver..."
-
-$devcon = Find-KitTool -Name "devcon.exe" -SubFolder "Tools"
-if ($devcon) {
-    & $devcon remove $HardwareId
+param([switch]$RemoveTestCertificate)
+$ErrorActionPreference = 'Stop'
+if (Get-Process obs64 -ErrorAction SilentlyContinue) { throw 'Close OBS before uninstalling.' }
+Get-PnpDevice -Class MEDIA | Where-Object { $_.HardwareID -contains 'ROOT\OBSVirtualMic' } | ForEach-Object {
+    & pnputil.exe /remove-device $_.InstanceId
+    if ($LASTEXITCODE -notin 0,3010) { throw 'Could not remove OBS Virtual Mic.' }
 }
-
-Get-PnpDevice -ErrorAction SilentlyContinue |
-    Where-Object { $_.InstanceId -like "*SimpleAudioSample*" -or $_.FriendlyName -like "*OBS Virtual*" } |
-    ForEach-Object {
-        Write-Host "Removing device $($_.FriendlyName) ($($_.InstanceId))"
-        $_ | Disable-PnpDevice -Confirm:$false -ErrorAction SilentlyContinue
-        $_ | Remove-PnpDevice -Confirm:$false -ErrorAction SilentlyContinue
-    }
-
-pnputil /enum-drivers | Out-String | Tee-Object -Variable enumOut | Out-Null
-$lines = $enumOut -split "`r?`n"
-for ($i = 0; $i -lt $lines.Count; $i++) {
-    if ($lines[$i] -match "SimpleAudioSample\.inf" -or $lines[$i] -match "OBS Virtual Microphone") {
-        for ($j = $i; $j -ge 0; $j--) {
-            if ($lines[$j] -match "Published Name:\s+(oem\d+\.inf)") {
-                $oem = $Matches[1]
-                Write-Host "Deleting $oem"
-                pnputil /delete-driver $oem /uninstall /force
-                break
-            }
-        }
-    }
+$target = "$env:ProgramData\obs-studio\plugins\obs-virtual-mic"
+foreach ($file in 'obs-virtual-mic.dll','bin\64bit\obs-virtual-mic.dll','data\locale\en-US.ini','data\locale\ru-RU.ini') {
+    $path = Join-Path $target $file
+    if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
 }
-
-Write-Host "Removing test-signing certificate..."
-Remove-TestCertificates
-
-Write-Host "Uninstall finished."
-Write-Host "Test Signing Mode was left as-is. Disable it with: bcdedit /set testsigning off"
+if ($RemoveTestCertificate) {
+    . "$PSScriptRoot\signing\TestCert.ps1"
+    Remove-TestCertificates
+}

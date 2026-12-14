@@ -1,55 +1,43 @@
 #Requires -RunAsAdministrator
-<#
-.SYNOPSIS
-    Signs and installs the OBS Virtual Microphone driver (test certificate + Test Mode).
-#>
-Set-StrictMode -Version Latest
-$ErrorActionPreference = "Stop"
+param([switch]$TestDriver)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+$driver = "$root\build_driver"
+$dll = "$root\build_x64\RelWithDebInfo\obs-virtual-mic.dll"
+$target = "$env:ProgramData\obs-studio\plugins\obs-virtual-mic"
+$id = 'ROOT\OBSVirtualMic'
 
-$Root = $PSScriptRoot
-$HardwareId = "ROOT\SimpleAudioSample"
-. (Join-Path $Root "signing\TestCert.ps1")
-
-function Find-DevCon {
-    Find-KitTool -Name "devcon.exe" -SubFolder "Tools"
+foreach ($path in $dll,"$root\data\locale","$driver\register.exe","$driver\SimpleAudioSample.inf","$driver\SimpleAudioSample.sys","$driver\SimpleAudioSample.cat") {
+    if (!(Test-Path -LiteralPath $path)) { throw "Missing $path" }
 }
-
-Write-Host "OBS Virtual Mic driver installer"
-Write-Host ""
-
-$rebootNeeded = Enable-TestSigningMode
-$cert = Install-TestCertificate -ExportDirectory (Join-Path $Root "certs")
-
-$packageDir = Find-DriverPackageDir -Root $Root
-if (-not $packageDir) {
-    throw "SimpleAudioSample.inf not found. Build driver/SimpleAudioSample.sln (x64) with the WDK first."
+if ($TestDriver) {
+    $options = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control').SystemStartOptions
+    if ($options -notmatch '\bTESTSIGNING\b') { throw 'Test signing is not active. No settings changed.' }
+    if (Get-Process obs64 -ErrorAction SilentlyContinue) { throw 'Close OBS before installing.' }
+    & "$PSScriptRoot\sign.ps1" -PackageDir $driver
 }
-
-Write-Host "Package: $packageDir"
-Sign-DriverPackage -PackageDir $packageDir -Certificate $cert
-
-$inf = Join-Path $packageDir "SimpleAudioSample.inf"
-Write-Host "Using INF: $inf"
-
-$devcon = Find-DevCon
-if ($devcon) {
-    Write-Host "Installing ROOT device with DevCon..."
-    & $devcon install $inf $HardwareId
-    if ($LASTEXITCODE -ne 0) {
-        throw "DevCon install failed with exit code $LASTEXITCODE"
+$sig = Get-AuthenticodeSignature "$driver\SimpleAudioSample.cat"
+if ($sig.Status -ne 'Valid' -or (!$TestDriver -and $sig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation')) {
+    throw 'A Microsoft-signed driver package is required for normal installation.'
+}
+if (Get-Process obs64 -ErrorAction SilentlyContinue) { throw 'Close OBS before installing.' }
+$existing = Get-PnpDevice -Class MEDIA -PresentOnly | Where-Object { $_.HardwareID -contains $id }
+$action = if ($existing) { 'update' } else { 'create' }
+& "$driver\register.exe" "$driver\SimpleAudioSample.inf" $action
+$restart = $LASTEXITCODE -eq 3010
+if ($LASTEXITCODE -and !$restart) { throw 'Windows rejected the device or driver.' }
+if (!$restart) {
+    for ($i=0; $i -lt 15; $i++) {
+        $mic = Get-PnpDevice -Class AudioEndpoint -PresentOnly | Where-Object {
+            $_.InstanceId -like 'SWD\MMDEVAPI\{0.0.1.*' -and $_.FriendlyName -like '*OBS Virtual Mic*' -and $_.Status -eq 'OK'
+        }
+        if ($mic) { break }
+        Start-Sleep -Seconds 1
     }
-} else {
-    Write-Host "DevCon not found; adding the driver with pnputil."
-    pnputil /add-driver $inf /install
-    if ($LASTEXITCODE -ne 0) {
-        Write-Warning "pnputil returned $LASTEXITCODE. Install the WDK so DevCon can create ROOT\SimpleAudioSample."
-    }
+    if (!$mic) { throw 'Recording endpoint did not appear. Check Device Manager.' }
 }
-
-Write-Host ""
-Write-Host "Done. Check Windows Sound settings:"
-Write-Host "  Playback:  OBS Virtual Cable Input"
-Write-Host "  Recording: OBS Virtual Mic"
-if ($rebootNeeded) {
-    Write-Warning "Test Signing was just enabled. Reboot Windows, then run this script again if the device is missing."
-}
+New-Item -ItemType Directory -Force -Path "$target\data" | Out-Null
+Copy-Item $dll "$target" -Force
+Copy-Item "$root\data\locale" "$target\data" -Recurse -Force
+if ($restart) { Write-Warning 'Restart Windows to complete device installation.' }
+else { Write-Host "Installed OBS Virtual Mic: $($mic.FriendlyName)" }

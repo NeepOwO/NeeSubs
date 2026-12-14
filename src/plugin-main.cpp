@@ -28,12 +28,12 @@ OBS_MODULE_USE_DEFAULT_LOCALE(PLUGIN_NAME, "en-US")
 
 MODULE_EXPORT const char *obs_module_description(void)
 {
-	return "Route any OBS audio source to a Windows virtual microphone.";
+	return "Mix OBS audio into a virtual microphone and show live multilingual captions.";
 }
 
 MODULE_EXPORT const char *obs_module_name(void)
 {
-	return "OBS Virtual Microphone";
+	return "NeeSubs";
 }
 
 bool obs_module_load(void)

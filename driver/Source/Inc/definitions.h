@@ -58,7 +58,7 @@ DEFINE_GUIDSTRUCT("836BA6D1-3FF7-4411-8BCD-469553452DCE", PID_SIMPLEAUDIOSAMPLE)
 #define DMA_BUFFER_SIZE             0x16000
 
 // Shared speaker -> microphone ring (~1.3s of 48 kHz 16-bit stereo).
-#define LOOPBACK_BUFFER_SIZE        0x40000
+#define LOOPBACK_BUFFER_SIZE        (4800 * 4)
 
 #define KSPROPERTY_TYPE_ALL         KSPROPERTY_TYPE_BASICSUPPORT | \
                                     KSPROPERTY_TYPE_GET | \

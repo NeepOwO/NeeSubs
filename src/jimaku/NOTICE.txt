@@ -1,0 +1,3 @@
+Based on jimakuChan v2 by Ryota NISHIMURA, MIT.
+https://github.com/sayonari/jimakuChan/tree/8de904808a30a82670aef45cc713fecea1e8e260/v2
+Adapted for NeeSubs (formerly OBS Virtual Mic). Separate Japanese font binaries are not bundled.

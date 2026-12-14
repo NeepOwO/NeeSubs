@@ -15,7 +15,5 @@ namespace vmic {
 constexpr const char *kPluginSettingsKey = "obs-virtual-mic";
 constexpr const char *kDockId = "obs-virtual-mic.dock";
 constexpr const char *kProgramSourceId = "program";
-constexpr const char *kAutoDeviceId = "auto";
-constexpr const char *kPreferredRenderName = "OBS Virtual Cable Input";
 
 } // namespace vmic

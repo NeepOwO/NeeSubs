@@ -1,0 +1,22 @@
+<RCC><qresource prefix="/vmic">
+  <file alias="index.html">jimaku/index.html</file>
+  <file alias="LICENSE">jimaku/LICENSE</file>
+  <file alias="NOTICE.txt">jimaku/NOTICE.txt</file>
+  <file alias="overlay.html">jimaku/overlay.html</file>
+  <file alias="css/app.css">jimaku/css/app.css</file>
+  <file alias="css/overlay.css">jimaku/css/overlay.css</file>
+  <file alias="img/14c9b73c039a789f.png">jimaku/img/14c9b73c039a789f.png</file>
+  <file alias="js/app.js">jimaku/js/app.js</file>
+  <file alias="js/bouyomichan_client.js">jimaku/js/bouyomichan_client.js</file>
+  <file alias="js/bridge.js">jimaku/js/bridge.js</file>
+  <file alias="js/chrome_translator.js">jimaku/js/chrome_translator.js</file>
+  <file alias="js/filter.js">jimaku/js/filter.js</file>
+  <file alias="js/i18n.js">jimaku/js/i18n.js</file>
+  <file alias="js/mic.js">jimaku/js/mic.js</file>
+  <file alias="js/obs.js">jimaku/js/obs.js</file>
+  <file alias="js/overlay.js">jimaku/js/overlay.js</file>
+  <file alias="js/presets.js">jimaku/js/presets.js</file>
+  <file alias="js/recognizer.js">jimaku/js/recognizer.js</file>
+  <file alias="js/translator.js">jimaku/js/translator.js</file>
+  <file alias="img/favicon2/favicon.ico">jimaku/img/favicon2/favicon.ico</file>
+</qresource></RCC>

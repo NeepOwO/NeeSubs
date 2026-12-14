@@ -13,16 +13,18 @@ the Free Software Foundation; either version 2 of the License, or
 #include <obs-frontend-api.h>
 #include <obs.h>
 
-#include <QComboBox>
+#include "caption-source.hpp"
+#include <QListWidget>
 #include <QLabel>
+#include <QCheckBox>
 #include <QPushButton>
 #include <QWidget>
 
 #include <memory>
-#include <string>
+#include <QStringList>
 
 class SourceRouter;
-class WasapiSink;
+class Output;
 
 class VirtualMicDock : public QWidget {
 	Q_OBJECT
@@ -45,25 +47,24 @@ private:
 
 	void ConnectSourceSignals();
 	void DisconnectSourceSignals();
-	void RestoreSelection();
 	void UpdateStatus();
-	void ApplyLoadedState();
+	void StartForStream();
 	bool StartCapture();
 	void StopCapture();
-	std::string SelectedSourceId() const;
-	std::string SelectedDeviceId() const;
+	QStringList Selected() const;
 
-	QComboBox *source_combo = nullptr;
-	QComboBox *device_combo = nullptr;
+	QListWidget *sources = nullptr;
 	QPushButton *start_button = nullptr;
 	QPushButton *refresh_button = nullptr;
+	QCheckBox *stream_start = nullptr;
+	QCheckBox *caption_start = nullptr;
 	QLabel *status_label = nullptr;
 
 	std::unique_ptr<SourceRouter> router;
-	std::unique_ptr<WasapiSink> sink;
+	std::unique_ptr<Output> sink;
 
-	std::string pending_source_id;
-	std::string pending_device_id;
-	bool pending_running = false;
+	CaptionSource captions;
+	QStringList pending;
+	bool started_by_stream = false;
 	bool finished_loading = false;
 };

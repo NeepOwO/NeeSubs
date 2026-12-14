@@ -1,19 +1,39 @@
-# Obs-v-audiodevice
+# NeeSubs
 
 [English](README.md) · [Русский](README.ru.md) · **日本語**
 
-OBS Virtual Mic は OBS Studio の音声を Windows の仮想マイクに送ります。
+NeeSubs は OBS Studio で選択した音声ソースをミックスし、仮想マイクに出力します。配信画面には音声認識の原文と最大 3 言語の翻訳を表示できます。
 
-個別のソース、シーン、番組全体のミックスから音声を選択できます。他のアプリでは、その音声をマイク入力として利用できます。
+**[Windows x64 用インストーラー](https://github.com/NeepOwO/NeeSubs/releases/latest/download/NeeSubs-Setup.exe)**
 
-## はじめに
+## Windows での使い方
 
-64 ビット版 Windows 10 または 11 と OBS Studio 30 以降を使用します。プラグインと仮想オーディオドライバーは別々のコンポーネントです。元のガイドに沿って両方をセットアップしてください。
+1. OBS Studio 33 を終了し、NeeSubs-Setup.exe を実行します。仮想マイクを使う場合は **Install VB-CABLE (optional)** を選びます。既に導入済みの場合はスキップされます。ドライバーを新規導入したら Windows を再起動します。
+2. OBS の「ドック」から **NeeSubs** を開き、音声ソースまたは番組全体のミックスを選択します。マイクを開始し、通話アプリでは **CABLE Output (VB-Audio Virtual Cable)** を選びます。
+3. Chrome の字幕画面でマイクの使用を許可し、認識言語と翻訳先を設定します。クラウド認識では音声が Google に送信される場合があります。
+4. **Add captions to scene** でシーンに字幕を追加します。長い字幕は行の幅に合わせて分割され、既定では 1.5 秒後に続きが表示されます。
 
-## 関連ファイル
+Linux と macOS はローカルビルドが必要です。実機での動作は未確認です。[ビルド手順（ロシア語）](README.ru.md)
 
-[`src`](src) · [`driver`](driver) · [`CMakeLists.txt`](CMakeLists.txt)
+## 使用プロジェクト
 
-[元のドキュメント](README.original.md)
+| プロジェクト | 用途 |
+| --- | --- |
+| [OBS Studio](https://github.com/obsproject/obs-studio) | 音声キャプチャとドック API |
+| [OBS Plugin Template](https://github.com/obsproject/obs-plugintemplate/tree/3e7d7ac3b5342cd7d9b88890b9c70b472d1520fc) | プロジェクト構成とビルドスクリプト |
+| [Qt 6](https://www.qt.io/) | ドックの UI とローカル HTTP サーバー |
+| [miniaudio 0.11.26](https://github.com/mackron/miniaudio/tree/0.11.26) | 仮想デバイスへの音声出力 |
+| [VB-CABLE by VB-Audio](https://www.vb-cable.com/) | Windows 用のオプションドライバー |
+| [PipeWire](https://pipewire.org/) | Linux の仮想入出力と pipewire-pulse |
+| [BlackHole](https://github.com/ExistentialAudio/BlackHole/tree/6008d295ff00c8b57412a23564619963f4ecbeac) | macOS 用ドライバーのローカルビルド |
+| [Microsoft Simple Audio Sample](https://github.com/microsoft/Windows-driver-samples/tree/main/audio/simpleaudiosample) | インストーラーに含まれない実験用[ドライバー](driver)のベース |
+| [jimakuChan v2 · Ryota Nishimura](https://github.com/sayonari/jimakuChan/tree/8de904808a30a82670aef45cc713fecea1e8e260/v2) | 字幕 UI、音声認識、翻訳、オーバーレイのベース |
+| [goodBadWordlist](https://github.com/sayonari/goodBadWordlist) | 言語別のフィルター辞書 |
+| [obs-browser](https://github.com/obsproject/obs-browser) | ブラウザソースでの字幕表示 |
+| [Google Chrome](https://www.google.com/chrome/) | Web Speech API と組み込みの Translator API |
+| [Google Fonts](https://fonts.google.com/) | ウェブフォント |
+| [Playwright](https://github.com/microsoft/playwright-python) | ブラウザテスト |
 
-開発元 · [obsproject/obs-plugintemplate](https://github.com/obsproject/obs-plugintemplate) · [3e7d7ac3](https://github.com/obsproject/obs-plugintemplate/commit/3e7d7ac3b5342cd7d9b88890b9c70b472d1520fc)
+VB-CABLE is a donationware, all participations are welcome. [VB-Audio · Licensing and support](https://vb-audio.com/Services/licensing.htm)
+
+[NeeSubs · GPL](LICENSE) · [jimakuChan · MIT](src/jimaku/LICENSE) · [NOTICE](src/jimaku/NOTICE.txt) · [Microsoft · MS-PL](driver/LICENSE)
