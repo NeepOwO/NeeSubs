@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("NeeSubs Setup")]
 [assembly: AssemblyProduct("NeeSubs")]
-[assembly: AssemblyVersion("0.4.3.0")]
+[assembly: AssemblyVersion("0.4.4.0")]
 
 internal static class Setup {
     const string Title = "NeeSubs";

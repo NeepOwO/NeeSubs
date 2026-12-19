@@ -314,8 +314,9 @@
       noStallFallback: true,
       phrases: S.recogModel === 'local' ? lines(S.wordBoost).map(p => ({ phrase: p, boost: Number(S.wordBoostStrength) || 5 })) : [],
     });
-    R.addEventListener('state', e => setMicPill(e.detail));
+    R.addEventListener('state', e => { if (engine.recognizer === R && engine.running) setMicPill(e.detail); });
     R.addEventListener('error', e => {
+      if (engine.recognizer !== R || !engine.running) return;
       const code = e.detail.error;
       if (e.detail.fatal) {
         const msg = code === 'unsupported' ? t('msgUnsupported')
@@ -481,8 +482,33 @@
     if (!on) { cancelTranslations(); if (engine.mic) engine.mic.close(keepTab); setMicPill({ running: false, listening: false }); stopSpeechTimer(); clearTimeout(engine.transTimer); engine.transTimer = null; liveReset(true); }
     syncLoudTimer();
   }
+  let waitingForInput = false, connected = false, checkingInput = false;
+  function waitForInput() {
+    if (!engine.running) return;
+    if (isTab()) { stopWithMessage(t('msgTabEnded'), false); return; }
+    stopEngine(true);
+    if (autoInput) uiState.micDeviceId = undefined;
+    waitingForInput = true;
+    $('#btnStart').hidden = true;
+    $('#btnStop').hidden = false;
+    const msg = connected ? ['Ожидание аудиовхода', 'Waiting for audio input'] : ['Ожидание OBS', 'Waiting for OBS'];
+    setPill('#pillMic', 'busy', msg[window.i18n.lang === 'ru' ? 0 : 1]);
+    $('#engineStatus').textContent = $('#pillMic span').textContent;
+  }
+  async function recoverInput() {
+    if (!waitingForInput || !connected || checkingInput) return;
+    checkingInput = true;
+    try {
+      const devices = await engine.mic.refreshDevices();
+      if (!waitingForInput || !connected) return;
+      const id = uiState.micDeviceId;
+      if (id === undefined || (id && !noTrack() && !devices.some(d => d.deviceId === id))) return;
+      await startEngine();
+    } finally { checkingInput = false; }
+  }
   async function startEngine() {
     if (engine.running) return;
+    waitingForInput = false;
     endWelcome();
     setRunning(true);
     engine.lastFinal = ''; engine.interim = '';
@@ -509,7 +535,9 @@
         } catch { stopWithMessage(t('msgMicDenied')); return; }
         if (!engine.running || gen !== engine.micOpenGen) return;
         if (uiState.micDeviceId === undefined) {
-          stopWithMessage(window.i18n.lang === 'ru' ? 'Не найден виртуальный микрофон. Проверьте VB-CABLE и выберите вход.' : 'OBS Virtual Mic / VB-CABLE unavailable. Select an input.'); return;
+          waitForInput();
+          $('#engineStatus').textContent = window.i18n.lang === 'ru' ? 'Ожидание виртуального микрофона. Проверьте VB-CABLE или выберите вход.' : 'Waiting for OBS Virtual Mic / VB-CABLE. Check the driver or select an input.';
+          return;
         }
       }
       engine.mic.configure(micOpts());
@@ -524,6 +552,9 @@
         }
         if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) {
           const msg = t('msgMicDenied'); toast(msg, 'err'); setRunning(false); $('#engineStatus').textContent = msg; return;
+        }
+        if (['NotFoundError','NotReadableError','OverconstrainedError','AbortError'].includes(e.name)) {
+          waitForInput(); return;
         }
         stopWithMessage('Audio input unavailable. Select an input.'); return;    // 取れなくても認識は既定マイクで続ける
       }
@@ -546,8 +577,11 @@
     else setRunning(false);
   }
   function stopEngine(silent, keepTab) {
+    waitingForInput = false;
     engine.micOpenGen++;
-    if (engine.recognizer) engine.recognizer.stop();
+    const old = engine.recognizer;
+    engine.recognizer = null;
+    if (old) old.stop();
     setRunning(false, keepTab);
     if (!keepTab) clearLines([0,1,2,3], false);
     if (!silent) toast(t('msgStopped'));
@@ -574,6 +608,7 @@
   // プルダウンの「Chrome のタブの音声」：開始時に Chrome の共有画面でタブを選ぶ（getDisplayMedia）．start(track) が必須
   const MIC_TAB = 'tab';
   function isTab() { return uiState.micDeviceId === MIC_TAB; }
+  let autoInput = uiState.micDeviceId === undefined;
   function renderMicSelect() {
     const sel = $('#micSelect'); if (!sel || !engine.mic) return;
     if (uiState.micDeviceId === undefined) {
@@ -694,8 +729,7 @@
       if (!engine.running) return;
       // タブの共有が終わった（「共有を停止」・タブを閉じた）：既定マイクには切り替えず止める
       if (e.detail && e.detail.tab) { stopWithMessage(t('msgTabEnded'), false); return; }
-      // 使用中のマイクが外れた：既定マイクに戻して認識を続ける
-      stopWithMessage('Input disconnected.');
+      waitForInput();
     });
     mic.addEventListener('route', syncAudioTrack);
     mic.addEventListener('gate', e => {
@@ -720,14 +754,17 @@
     });
     mic.configure(micOpts()); renderMicAdv(); updateMuteUI();
     $('#micSelect').addEventListener('change', e => {
+      autoInput = e.target.value === 'auto-vmic';
       uiState.micDeviceId = e.target.value === 'auto-vmic' ? undefined : e.target.value; ui.save({ micDeviceId: uiState.micDeviceId });
       updateMicUI(); updateMicProcUI();
+      if (waitingForInput) { recoverInput(); return; }
       restartEngine();       // 認識中ならストリームを開き直して認識を再起動
     });
     mic.refreshDevices(); updateMicUI();
   }
 
   function setMicPill(st) {
+    if (waitingForInput) return;
     const p = $('#pillMic');
     p.className = 'pill ' + (st.running ? (st.listening ? 'on' : 'busy') : '');
     p.querySelector('span').textContent = st.running ? (st.listening ? t('pillMicListen') : t('pillMicOn')) : t('pillMicOff');
@@ -1172,6 +1209,17 @@
     $('#themeToggle').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
 
     // 自動開始（既定 ON）：ページを開いたらすぐ認識
+    window.addEventListener('vmic-disconnected', () => {
+      connected = false;
+      waitForInput();
+    });
+    window.addEventListener('vmic-ready', () => {
+      if (!connected) {
+        connected = true;
+        recoverInput();
+      }
+    });
+    setInterval(recoverInput, 2500);
     if (S.autoStart) window.addEventListener('vmic-ready', () => {
       if (S.autoStart && engine.micOpenGen === 0) startEngine();
     }, {once:true});
@@ -1191,6 +1239,7 @@
       window.nativeCaption({type:'config',config:displayConfig()});
       if (!engine.welcome) resendState(sendObs, true);
     }
+    window.addEventListener('vmic-sync', syncPlugin);
     syncPlugin();
     setTimeout(syncPlugin, 1600);
     setInterval(syncPlugin, 4000);

@@ -10,7 +10,7 @@ NeeSubs mixes selected OBS Studio audio sources into a virtual microphone. It ca
 
 1. Close OBS Studio 33 and run **NeeSubs-Setup.exe**. Leave **Install VB-CABLE (optional)** checked for virtual audio output. If the driver is already installed, setup skips it. Restart Windows after a new driver installation.
 2. Open **Docks → NeeSubs** in OBS. Select one or more sources or the program mix. Start the microphone and choose **CABLE Output (VB-Audio Virtual Cable)** in your calling or recording app.
-3. Chrome opens minimized by default. Open **Live captions · Chrome** to grant microphone permission, choose languages and adjust the layout. Cloud recognition may send audio to Google. Without VB-CABLE you can select a microphone manually in Chrome for captions.
+3. NeeSubs reuses the open Chrome window when you restart the virtual microphone. If the window is closed, Chrome opens minimized by default. After updating, close the old caption window once. The new page reconnects automatically after a temporary interruption. A manual stop stays in effect. Open **Live captions · Chrome** to grant microphone permission, choose languages and adjust the layout. Cloud recognition may send audio to Google. Without VB-CABLE you can select a microphone manually in Chrome for captions.
 4. Choose **Add captions to scene** when you want them on screen. In Studio Mode this targets the preview scene. A full line stays visible for 1.5 seconds before the next words appear. Adjust **Hold full line** in the appearance settings.
 
 You can start the microphone with a stream and disable automatic Chrome launch independently. Upgrading from OBS Virtual Mic keeps its internal plugin ID and settings.
@@ -34,8 +34,8 @@ Close OBS, extract the archive and run the command from the extracted directory.
 
 | Download | Install | Requirements |
 | --- | --- | --- |
-| [Ubuntu 26.04 x86_64](https://github.com/NeepOwO/NeeSubs/releases/download/v0.4.3/NeeSubs-0.4.3-linux-x86_64.tar.gz) | `bash install/linux.sh` | Native OBS 33, PipeWire, pipewire-pulse and pactl. The script restarts user audio services. |
-| [macOS Universal](https://github.com/NeepOwO/NeeSubs/releases/download/v0.4.3/NeeSubs-0.4.3-macos-universal.tar.gz) | `bash install/macos.sh` | Intel or Apple Silicon. The HAL driver needs administrator access and a restart. |
+| [Ubuntu 26.04 x86_64](https://github.com/NeepOwO/NeeSubs/releases/download/v0.4.4/NeeSubs-0.4.4-linux-x86_64.tar.gz) | `bash install/linux.sh` | Native OBS 33, PipeWire, pipewire-pulse and pactl. The script restarts user audio services. |
+| [macOS Universal](https://github.com/NeepOwO/NeeSubs/releases/download/v0.4.4/NeeSubs-0.4.4-macos-universal.tar.gz) | `bash install/macos.sh` | Intel or Apple Silicon. The HAL driver needs administrator access and a restart. |
 
 The macOS binaries are ad-hoc signed without Apple Developer ID or notarization. macOS may block them. Both packages pass automated build and mixer checks. Live audio routing still needs testing on physical machines.
 

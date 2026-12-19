@@ -100,6 +100,7 @@
           this._emit('fallback', { from: 'local', to: 'cloud', reason: a });
         }
       }
+      if (!this._wantRunning) return;
       this._build();
       this._startInstance(0);
       this._emitState();
@@ -108,6 +109,7 @@
 
     stop() {
       this._wantRunning = false;
+      clearTimeout(this._restartAfterConfig);
       clearTimeout(this._pauseTimer); clearTimeout(this._restartTimer);
       clearInterval(this._watchdog); this._watchdog = null;
       clearTimeout(this._noResultTimer); this._noResultTimer = null;
@@ -115,7 +117,7 @@
       this._emitState();
     }
 
-    restart() { this.stop(); setTimeout(() => this.start(), 120); }
+    restart() { this.stop(); this._restartAfterConfig = setTimeout(() => this.start(), 120); }
 
     // ---- 内部 ------------------------------------------------------------
     _emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }

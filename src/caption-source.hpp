@@ -1,13 +1,19 @@
 #pragma once
 #include <QTcpServer>
 #include <QElapsedTimer>
+#include <QPointer>
+#include <QTcpSocket>
 #include <string>
 
 class CaptionSource {
 	QTcpServer server;
 	QByteArray route;
 	QString windowTag;
-	QElapsedTimer lastContact;
+	QPointer<QTcpSocket> controller;
+	QElapsedTimer launching;
+	bool waiting = false;
+	bool focusPending = false;
+	bool Launch(bool minimized);
 	bool minimizePending = false;
 	std::string uuid;
 	bool Dispatch(const QByteArray &body);

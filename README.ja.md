@@ -10,15 +10,15 @@ NeeSubs は OBS Studio で選択した音声ソースをミックスし、仮想
 
 1. OBS Studio 33 を終了し、NeeSubs-Setup.exe を実行します。仮想マイクを使う場合は **Install VB-CABLE (optional)** を選びます。既に導入済みの場合はスキップされます。ドライバーを新規導入したら Windows を再起動します。
 2. OBS の「ドック」から **NeeSubs** を開き、音声ソースまたは番組全体のミックスを選択します。マイクを開始し、通話アプリでは **CABLE Output (VB-Audio Virtual Cable)** を選びます。
-3. Chrome の字幕画面でマイクの使用を許可し、認識言語と翻訳先を設定します。クラウド認識では音声が Google に送信される場合があります。
+3. 更新時は以前の字幕ウィンドウを一度閉じてください。マイクを再起動すると、既存のウィンドウを再利用します。通信が一時的に切れた場合は自動で再接続します。手動で停止した場合は停止状態を維持します。Chrome の字幕画面でマイクの使用を許可し、認識言語と翻訳先を設定します。クラウド認識では音声が Google に送信される場合があります。
 4. **Add captions to scene** でシーンに字幕を追加します。長い字幕は行の幅に合わせて分割され、既定では 1.5 秒後に続きが表示されます。
 
 ## Linux と macOS
 
 OBS を終了してアーカイブを展開し、展開先でコマンドを実行します。
 
-- [Ubuntu 26.04 x86_64](https://github.com/NeepOwO/NeeSubs/releases/download/v0.4.3/NeeSubs-0.4.3-linux-x86_64.tar.gz) では `bash install/linux.sh` を実行します。PipeWire、pipewire-pulse、pactl が必要です。音声サービスが再起動します。
-- [macOS Universal](https://github.com/NeepOwO/NeeSubs/releases/download/v0.4.3/NeeSubs-0.4.3-macos-universal.tar.gz) では `bash install/macos.sh` を実行し、Mac を再起動します。Intel と Apple Silicon に対応しています。ドライバーの導入には管理者権限が必要です。アドホック署名のみで Apple の公証を受けていないため、読み込みがブロックされる場合があります。
+- [Ubuntu 26.04 x86_64](https://github.com/NeepOwO/NeeSubs/releases/download/v0.4.4/NeeSubs-0.4.4-linux-x86_64.tar.gz) では `bash install/linux.sh` を実行します。PipeWire、pipewire-pulse、pactl が必要です。音声サービスが再起動します。
+- [macOS Universal](https://github.com/NeepOwO/NeeSubs/releases/download/v0.4.4/NeeSubs-0.4.4-macos-universal.tar.gz) では `bash install/macos.sh` を実行し、Mac を再起動します。Intel と Apple Silicon に対応しています。ドライバーの導入には管理者権限が必要です。アドホック署名のみで Apple の公証を受けていないため、読み込みがブロックされる場合があります。
 
 実機での音声転送は未確認です。[ビルド手順（ロシア語）](README.ru.md)
 

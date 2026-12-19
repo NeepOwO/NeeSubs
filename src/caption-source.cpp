@@ -4,6 +4,7 @@
 #include <obs.hpp>
 
 #include <QDir>
+#include <QRegularExpression>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -139,45 +140,89 @@ CaptionSource::CaptionSource()
 
 void CaptionSource::Reset()
 {
-	server.close();
-	route.clear();
-	windowTag.clear();
-	lastContact.invalidate();
-	minimizePending = false;
+	// The controller belongs to this OBS instance, not to a scene collection.
 	uuid.clear();
 }
 
 bool CaptionSource::Open(bool minimized)
 {
+	bool restored = false;
+	if (!server.isListening()) {
+		if (!server.listen(QHostAddress::LocalHost, 43857) && !server.listen(QHostAddress::LocalHost, 0))
+			return false;
+		// Keep the unguessable route private to the OBS profile. A restarted OBS
+		// can accept the existing page on the same loopback port without a reload.
+		char *raw = obs_module_config_path("caption-session-v1");
+		const auto path = QString::fromUtf8(raw);
+		bfree(raw);
+		QFile saved(path);
+		const auto port = QByteArray::number(server.serverPort());
+		QByteArray key;
+		if (saved.open(QIODevice::ReadOnly)) {
+			const auto fields = saved.read(100).split(' ');
+			if (fields.size() == 2 && fields.first() == port &&
+			    QRegularExpression("^[a-f0-9]{44}$").match(QString::fromLatin1(fields.last())).hasMatch()) {
+				key = fields.last();
+				restored = true;
+			}
+			saved.close();
+		}
+		if (!restored) {
+			key = QUuid::createUuid().toByteArray(QUuid::Id128) + QUuid::createUuid().toByteArray(QUuid::Id128).left(12);
+			QSaveFile file(path);
+			if (file.open(QIODevice::WriteOnly)) {
+				file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+				file.write(port + " " + key);
+				file.commit();
+			}
+		}
+		route = "/" + key.left(32) + "/";
+		windowTag = "vmic-" + QString::fromLatin1(key.right(12));
+	}
+	if (!minimized) {
+		minimizePending = false;
+		focusPending = true;
+	}
 #ifdef _WIN32
 	if (auto window = controllerWindow(windowTag)) {
 		if (!minimized) {
-			minimizePending = false;
 			ShowWindowAsync(window, SW_RESTORE);
 			SetForegroundWindow(window);
+			focusPending = false;
 		}
 		return true;
 	}
-	if (minimizePending) {
-		minimizePending = minimized;
+#endif
+	if (controller) {
+		if (focusPending) controller->write("data: focus\n\n");
+		focusPending = false;
 		return true;
 	}
-#endif
-	if (minimized && lastContact.isValid() && lastContact.elapsed() < 12000)
+	if (waiting || (launching.isValid() && launching.elapsed() < 12000))
 		return true;
-	auto chrome = chromePath();
-	if (chrome.isEmpty())
-		return false;
-	if (!server.isListening() && !server.listen(QHostAddress::LocalHost, 43857) &&
-	    !server.listen(QHostAddress::LocalHost, 0))
-		return false;
-
-	const auto nextRoute = "/" + QUuid::createUuid().toByteArray(QUuid::Id128) + "/";
-	auto url = QString("http://127.0.0.1:%1").arg(server.serverPort()) + QString::fromLatin1(nextRoute);
-#ifdef _WIN32
-	const auto tag = "vmic-" + QUuid::createUuid().toString(QUuid::Id128).left(12);
-	url += "#" + tag;
+#ifndef _WIN32
+	if (restored) {
+		// Give an existing page time to reconnect before starting another app.
+		waiting = true;
+		QTimer::singleShot(4500, &server, [this]() {
+			waiting = false;
+			if (!controller) Launch(!focusPending);
+		});
+		return true;
+	}
+#else
+	(void)restored;
 #endif
+	return Launch(minimized);
+}
+
+bool CaptionSource::Launch(bool minimized)
+{
+	auto chrome = chromePath();
+	if (chrome.isEmpty()) return false;
+	auto url = QString("http://127.0.0.1:%1").arg(server.serverPort()) + QString::fromLatin1(route);
+	const auto tag = windowTag;
+	url += "#" + tag;
 	QProcess process;
 	process.setProgram(chrome);
 	QStringList args{"--app=" + url, "--window-size=1120,900"};
@@ -194,10 +239,9 @@ bool CaptionSource::Open(bool minimized)
 	if (!process.startDetached())
 		return false;
 	Dispatch(R"({"type":"clear","slots":[0,1,2,3]})");
-	route = nextRoute;
-	lastContact.start();
+	launching.start();
+	focusPending = false;
 #ifdef _WIN32
-	windowTag = tag;
 	minimizePending = minimized;
 	if (minimized) {
 		auto *poll = new QTimer(&server);
@@ -219,14 +263,16 @@ bool CaptionSource::Open(bool minimized)
 	return true;
 }
 
-// Serve the embedded UI only on loopback. A new random path revokes the previous controller.
+// Serve the embedded UI only on loopback.
 void CaptionSource::Accept()
 {
 	while (auto *s = server.nextPendingConnection()) {
 		s->setReadBufferSize(73728);
-		QTimer::singleShot(5000, s, &QTcpSocket::abort);
+		auto *deadline = new QTimer(s);
+		QObject::connect(deadline, &QTimer::timeout, s, &QTcpSocket::abort);
+		deadline->start(5000);
 		QObject::connect(s, &QTcpSocket::disconnected, s, &QObject::deleteLater);
-		QObject::connect(s, &QTcpSocket::readyRead, &server, [this,s,buf=QByteArray()]() mutable {
+		QObject::connect(s, &QTcpSocket::readyRead, &server, [this,s,deadline,buf=QByteArray()]() mutable {
 			buf += s->readAll();
 			const auto end = buf.indexOf("\r\n\r\n");
 			if (buf.size() > 73728 || end > 8192 || (end < 0 && buf.size() > 8192)) {
@@ -253,6 +299,20 @@ void CaptionSource::Accept()
 			}
 			if (buf.size() < end+4+n) return;
 			auto path = req[1].mid(route.size()).split('?').first();
+			if (req[0]=="GET" && path=="watch" && (origin.isEmpty() || origin=="http://"+host)) {
+				if (controller && controller != s) {
+					s->write("HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n");
+					s->disconnectFromHost();
+					return;
+				}
+				controller = s;
+				launching.invalidate();
+				deadline->stop();
+				s->write("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\n\r\nretry: 1000\n\ndata: ready\n\n");
+				if (focusPending) s->write("data: focus\n\n");
+				focusPending = false;
+				return;
+			}
 			QByteArray data, mime = "text/plain";
 			bool ok = false, preview = false;
 			if (req[0]=="GET" && !path.startsWith("/") && !path.contains("..") && !path.contains('\\')) {
@@ -265,11 +325,6 @@ void CaptionSource::Accept()
 				data=asset(path);
 				ok=!data.isEmpty();
 			} else if (req[0]=="POST" && path=="event" && origin=="http://"+host) {
-#ifdef _WIN32
-				lastContact.invalidate(); // The window can now be found by its title.
-#else
-				lastContact.start();
-#endif
 				ok=Dispatch(buf.mid(end+4,n));
 				preview = !ok;
 			}

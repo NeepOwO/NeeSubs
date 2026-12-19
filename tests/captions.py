@@ -9,6 +9,7 @@ from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1] / "src" / "jimaku"
 events = []
 overlay_attached = False
+offline = False
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -18,7 +19,7 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         assert self.path == "/event"
         events.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
-        self.send_response(200 if overlay_attached else 202)
+        self.send_response(503 if offline else 200 if overlay_attached else 202)
         self.end_headers()
 
 
@@ -182,11 +183,44 @@ with sync_playwright() as pw:
     page.reload()
     page.wait_for_function("window.mockRecognizer && window.mockTrack", timeout=9000)
     assert page.evaluate("window.inputs") == ["permission","new-id"]
+    page.evaluate("window.startTrack = mockTrack")
+    offline = True
+    page.evaluate("window.dispatchEvent(new Event('vmic-sync'))")
+    page.wait_for_function("document.querySelector('#pillObs').classList.contains('err')")
+    assert page.evaluate("jimakuApp.engine.running && mockTrack === startTrack")
+    offline = False
+    page.evaluate("window.dispatchEvent(new Event('vmic-sync'))")
+    page.wait_for_function("document.querySelector('#pillObs').classList.contains('on')")
+    assert page.evaluate("mockTrack === startTrack")
+    offline = True
+    page.evaluate("window.dispatchEvent(new Event('vmic-sync'))")
+    page.wait_for_function("!jimakuApp.engine.running",timeout=15000)
+    offline = False
+    page.evaluate("window.dispatchEvent(new Event('vmic-sync'))")
+    page.wait_for_function("mockTrack !== startTrack && jimakuApp.engine.running",timeout=9000)
+    page.evaluate("""() => {
+      window.startTrack = mockTrack;
+      navigator.mediaDevices.enumerateDevices = async () => [
+        {kind:'audioinput',label:'CABLE Output (VB-Audio Virtual Cable)',deviceId:'returned'}];
+      jimakuApp.engine.mic.track.dispatchEvent(new Event('ended'));
+    }""")
+    page.wait_for_function("mockTrack !== startTrack && window.inputs.at(-1)==='returned'", timeout=9000)
+    assert page.evaluate("window.inputs") == ["permission", "new-id", "new-id", "returned"]
+    print("PASS: transient failure, reconnect and cable replug without reload")
     page.evaluate("window.scrollTo(0,0)")
     page.locator("#btnStop").click(timeout=10000)
+    page.evaluate("window.dispatchEvent(new Event('vmic-disconnected')); window.dispatchEvent(new Event('vmic-ready'))")
+    page.wait_for_timeout(2800)
+    assert not page.evaluate("jimakuApp.engine.running")
     page.goto(url+"?missing")
     page.wait_for_function("jimakuApp.engine.micOpenGen > 0 && !jimakuApp.engine.running",timeout=6000)
     assert page.evaluate("window.inputs.length===0 && !window.mockRecognizer")
+    page.evaluate("""() => {
+      navigator.mediaDevices.enumerateDevices = async () => [
+        {kind:'audioinput',label:'CABLE Output (VB-Audio Virtual Cable)',deviceId:'late-cable'}];
+    }""")
+    page.wait_for_function("window.mockRecognizer && window.inputs[0] === 'late-cable'", timeout=9500)
+    page.evaluate("jimakuApp.stopEngine(true)")
     assert not errors, errors
     print("PASS: permission, standard VB-CABLE name, no fallback to physical mic")
     print("PASS: autostart, old profile migration, virtual cable selection, opt-out")
